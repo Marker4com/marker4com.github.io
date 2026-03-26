@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marker4com | AI & IT Enthusiast</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Noto+Sans+KR:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --green: #00ff88;
+    --cyan: #00e5ff;
+    --purple: #a855f7;
+    --text: #e0e0e0;
+    --dim: #555;
+    --glow-green: 0 0 20px rgba(0,255,136,0.3), 0 0 60px rgba(0,255,136,0.1);
+    --glow-cyan: 0 0 20px rgba(0,229,255,0.3), 0 0 60px rgba(0,229,255,0.1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* ── 매트릭스 배경 캔버스 ── */
+  #matrix-bg {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    opacity: 0.12;
+  }
+
+  /* ── 스캔라인 효과 ── */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    min-height: 100vh;
+  }
+
+  /* ── 상단 터미널 바 ── */
+  .terminal-bar {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0,255,136,0.15);
+    margin-bottom: 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    animation: fadeDown 0.8s ease-out;
+  }
+
+  .terminal-bar .dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .terminal-bar .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+  .dot.red { background: #ff5f57; }
+  .dot.yellow { background: #febc2e; }
+  .dot.green { background: #28c840; }
+
+  .blink {
+    animation: blink 1s step-end infinite;
+  }
+
+  /* ── 히어로 섹션 ── */
+  .hero {
+    margin-bottom: 80px;
+    animation: fadeUp 1s ease-out 0.3s both;
+  }
+
+  .hero .greeting {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--cyan);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .hero h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(36px, 7vw, 72px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 .name {
+    color: #fff;
+    display: block;
+  }
+
+  .hero h1 .role {
+    color: var(--green);
+    text-shadow: var(--glow-green);
+    display: block;
+    position: relative;
+  }
+
+  .hero h1 .role::after {
+    content: '_';
+    animation: blink 1s step-end infinite;
+    color: var(--green);
+  }
+
+  .hero .tagline {
+    font-size: 18px;
+    color: var(--dim);
+    line-height: 1.7;
+    max-width: 600px;
+    font-weight: 300;
+  }
+
+  .hero .tagline em {
+    color: var(--cyan);
+    font-style: normal;
+    text-shadow: var(--glow-cyan);
+  }
+
+  /* ── 스탯 카드 ── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 80px;
+    animation: fadeUp 1s ease-out 0.6s both;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid rgba(0,255,136,0.08);
+    border-radius: 8px;
+    padding: 24px;
+    text-align: center;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 2px;
+    background: linear-gradient(90deg, var(--green), var(--cyan));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .stat-card:hover {
+    border-color: rgba(0,255,136,0.3);
+    transform: translateY(-4px);
+    box-shadow: var(--glow-green);
+  }
+
+  .stat-card:hover::before { opacity: 1; }
+
+  .stat-card .number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--green);
+    text-shadow: var(--glow-green);
+  }
+
+  .stat-card .label {
+    font-size: 12px;
+    color: var(--dim);
+    margin-top: 8px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* ── 섹션 ── */
+  .section {
+    margin-bottom: 72px;
+    animation: fadeUp 1s ease-out 0.9s both;
+  }
+
+  .section-header {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(0,229,255,0.3), transparent);
+  }
+
+  /* ── 스킬 그리드 ── */
+  .skills-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .skill-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 8px 16px;
+    border-radius: 4px;
+    background: rgba(0,255,136,0.05);
+    border: 1px solid rgba(0,255,136,0.15);
+    color: var(--green);
+    transition: all 0.3s;
+    cursor: default;
+  }
+
+  .skill-tag:hover {
+    background: rgba(0,255,136,0.12);
+    border-color: var(--green);
+    box-shadow: var(--glow-green);
+    transform: scale(1.05);
+  }
+
+  .skill-tag.highlight {
+    background: rgba(0,229,255,0.08);
+    border-color: rgba(0,229,255,0.3);
+    color: var(--cyan);
+  }
+
+  .skill-tag.highlight:hover {
+    border-color: var(--cyan);
+    box-shadow: var(--glow-cyan);
+  }
+
+  /* ── 프로젝트 카드 ── */
+  .project-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .project-card {
+    background: var(--surface);
+    border: 1px solid rgba(0,255,136,0.08);
+    border-radius: 8px;
+    padding: 28px;
+    transition: all 0.3s;
+    cursor: default;
+  }
+
+  .project-card:hover {
+    border-color: rgba(0,255,136,0.25);
+    transform: translateX(8px);
+  }
+
+  .project-card .project-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .project-card .project-name::before {
+    content: '▸ ';
+    color: var(--green);
+  }
+
+  .project-card .project-desc {
+    font-size: 14px;
+    color: var(--dim);
+    line-height: 1.6;
+  }
+
+  .project-card .project-tech {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .project-card .project-tech span {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    background: rgba(168,85,247,0.1);
+    color: var(--purple);
+    border: 1px solid rgba(168,85,247,0.2);
+  }
+
+  /* ── 관심 분야 ── */
+  .interests {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+
+  .interest-item {
+    padding: 20px;
+    border-left: 2px solid var(--green);
+    background: linear-gradient(90deg, rgba(0,255,136,0.03), transparent);
+    transition: all 0.3s;
+  }
+
+  .interest-item:hover {
+    border-left-color: var(--cyan);
+    background: linear-gradient(90deg, rgba(0,229,255,0.05), transparent);
+    padding-left: 28px;
+  }
+
+  .interest-item .icon {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+
+  .interest-item h3 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    color: #fff;
+    margin-bottom: 6px;
+  }
+
+  .interest-item p {
+    font-size: 13px;
+    color: var(--dim);
+    line-height: 1.5;
+  }
+
+  /* ── 푸터 ── */
+  .footer {
+    margin-top: 100px;
+    padding: 24px 0;
+    border-top: 1px solid rgba(0,255,136,0.1);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    animation: fadeUp 1s ease-out 1.2s both;
+  }
+
+  .footer a {
+    color: var(--green);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+
+  .footer a:hover {
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+  }
+
+  .contact-links {
+    display: flex;
+    gap: 20px;
+  }
+
+  /* ── 애니메이션 ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  /* ── 반응형 ── */
+  @media (max-width: 600px) {
+    .container { padding: 24px 16px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .footer { flex-direction: column; gap: 12px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix-bg"></canvas>
+
+<div class="container">
+
+  <!-- 터미널 바 -->
+  <div class="terminal-bar">
+    <div class="dots">
+      <div class="dot red"></div>
+      <div class="dot yellow"></div>
+      <div class="dot green"></div>
+    </div>
+    <span>visitor@marker4com:~$ cat profile.json <span class="blink">▮</span></span>
+  </div>
+
+  <!-- 히어로 -->
+  <div class="hero">
+    <div class="greeting">// WELCOME TO MY TERMINAL</div>
+    <h1>
+      <span class="name">Marker4com</span>
+      <span class="role">AI & IT Obsessed</span>
+    </h1>
+    <p class="tagline">
+      인공지능과 기술의 경계에서 끊임없이 탐구하는 사람.<br>
+      <em>AI</em>가 바꿀 미래를 직접 만들어가고 있습니다.
+    </p>
+  </div>
+
+  <!-- 스탯 -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="number">∞</div>
+      <div class="label">Curiosity</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">24/7</div>
+      <div class="label">Learning</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">AI</div>
+      <div class="label">Passion</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">&lt;/&gt;</div>
+      <div class="label">Code</div>
+    </div>
+  </div>
+
+  <!-- 기술 스택 -->
+  <div class="section">
+    <div class="section-header">Tech Stack</div>
+    <div class="skills-grid">
+      <span class="skill-tag highlight">ChatGPT</span>
+      <span class="skill-tag highlight">Claude AI</span>
+      <span class="skill-tag highlight">Midjourney</span>
+      <span class="skill-tag">Python</span>
+      <span class="skill-tag">JavaScript</span>
+      <span class="skill-tag">HTML/CSS</span>
+      <span class="skill-tag">Git & GitHub</span>
+      <span class="skill-tag">VS Code</span>
+      <span class="skill-tag highlight">Prompt Engineering</span>
+      <span class="skill-tag">Machine Learning</span>
+      <span class="skill-tag highlight">LLM</span>
+      <span class="skill-tag">Data Analysis</span>
+    </div>
+  </div>
+
+  <!-- 관심 분야 -->
+  <div class="section">
+    <div class="section-header">Obsessions</div>
+    <div class="interests">
+      <div class="interest-item">
+        <div class="icon">🧠</div>
+        <h3>AI / LLM</h3>
+        <p>대규모 언어 모델과 생성형 AI의 가능성을 탐구하고, 실생활에 적용하는 것에 미쳐있습니다.</p>
+      </div>
+      <div class="interest-item">
+        <div class="icon">⚡</div>
+        <h3>Automation</h3>
+        <p>반복은 기계에게, 창의성은 인간에게. AI로 모든 것을 자동화하는 것이 목표입니다.</p>
+      </div>
+      <div class="interest-item">
+        <div class="icon">🌐</div>
+        <h3>Web & Dev</h3>
+        <p>웹 기술과 개발 도구를 활용해 아이디어를 현실로 만들어내는 과정을 즐깁니다.</p>
+      </div>
+      <div class="interest-item">
+        <div class="icon">🔮</div>
+        <h3>Future Tech</h3>
+        <p>AGI, 양자 컴퓨팅, 브레인-컴퓨터 인터페이스 등 미래 기술의 최전선에 관심이 많습니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 프로젝트 -->
+  <div class="section">
+    <div class="section-header">Projects</div>
+    <div class="project-list">
+      <div class="project-card">
+        <div class="project-name">AI-Powered Personal Website</div>
+        <div class="project-desc">GitHub Pages와 AI를 활용해 만든 개인 프로필 웹사이트. 이 페이지가 바로 그 결과물입니다.</div>
+        <div class="project-tech">
+          <span>HTML</span>
+          <span>CSS</span>
+          <span>JavaScript</span>
+          <span>GitHub Pages</span>
+          <span>Claude AI</span>
+        </div>
+      </div>
+      <div class="project-card">
+        <div class="project-name">Coming Soon...</div>
+        <div class="project-desc">더 많은 프로젝트가 곧 추가될 예정입니다. Stay tuned. 🚀</div>
+        <div class="project-tech">
+          <span>TBD</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 푸터 -->
+  <div class="footer">
+    <span>© 2026 Marker4com — Built with 🤖 & ☕</span>
+    <div class="contact-links">
+      <a href="https://github.com/Marker4com" target="_blank">GitHub</a>
+    </div>
+  </div>
+
+</div>
+
+<!-- 매트릭스 비 효과 -->
+<script>
+  const canvas = document.getElementById('matrix-bg');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const chars = 'アイウエオカキクケコサシスセソタチツテトABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>/{}[]=$#@!';
+  const fontSize = 14;
+  const columns = Math.floor(canvas.width / fontSize);
+  const drops = Array(columns).fill(1);
+
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(10, 10, 15, 0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00ff88';
+    ctx.font = fontSize + 'px JetBrains Mono, monospace';
+
+    for (let i = 0; i < drops.length; i++) {
+      const text = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+  }
+
+  setInterval(drawMatrix, 50);
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+</script>
+
+</body>
+</html>
